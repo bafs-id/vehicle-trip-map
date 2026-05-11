@@ -33,8 +33,10 @@ export function App() {
           `${import.meta.env.BASE_URL}vehicle_logs/${VEHICLE.file}`,
         );
         if (!r.ok) throw new Error(`Fetch failed: ${r.status}`);
+
         const text = await r.text();
         if (cancelled) return;
+
         setStatus({
           kind: "ready",
           points: processPoints(parseCsv(text)),
@@ -71,8 +73,8 @@ export function App() {
     selectedTripKey && trips.some((t) => t.key === selectedTripKey)
       ? selectedTripKey
       : (trips[trips.length - 1]?.key ?? null);
-  const selectedTrip =
-    trips.find((t) => t.key === effectiveTripKey) ?? null;
+
+  const selectedTrip = trips.find((t) => t.key === effectiveTripKey) ?? null;
   const tripPoints = selectedTrip?.points ?? [];
   const segments = selectedTrip?.events ?? [];
 

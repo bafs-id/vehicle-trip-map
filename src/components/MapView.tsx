@@ -22,10 +22,11 @@ export function MapView({ tripPoints, segments }: MapViewProps) {
     tripPoints.length > 0
       ? { start: tripPoints[0], end: tripPoints[tripPoints.length - 1] }
       : null;
+
   return (
     <main className="map-area">
       <MapContainer
-        center={[MAP_FALLBACK_CENTER.lat, MAP_FALLBACK_CENTER.lng]}
+        center={[MAP_FALLBACK_CENTER.lat, MAP_FALLBACK_CENTER.long]}
         zoom={MAP_DEFAULT_ZOOM}
       >
         <TileLayer
@@ -34,7 +35,7 @@ export function MapView({ tripPoints, segments }: MapViewProps) {
         />
         {tripPoints.length > 1 && (
           <Polyline
-            positions={tripPoints.map((p): [number, number] => [p.lat, p.lng])}
+            positions={tripPoints.map((p): [number, number] => [p.lat, p.long])}
             pathOptions={{ color: TRIP_COLOR, weight: 4 }}
           />
         )}
@@ -45,7 +46,7 @@ export function MapView({ tripPoints, segments }: MapViewProps) {
           return (
             <Polyline
               key={i}
-              positions={seg.map((p) => [p.lat, p.lng])}
+              positions={seg.map((p) => [p.lat, p.long])}
               pathOptions={{ color: SPEEDING_COLOR, weight: 5 }}
             >
               <Popup>
@@ -63,7 +64,7 @@ export function MapView({ tripPoints, segments }: MapViewProps) {
         {startEnd && (
           <>
             <CircleMarker
-              center={[startEnd.start.lat, startEnd.start.lng]}
+              center={[startEnd.start.lat, startEnd.start.long]}
               radius={6}
               pathOptions={{
                 color: "#22c55e",
@@ -72,7 +73,7 @@ export function MapView({ tripPoints, segments }: MapViewProps) {
               }}
             />
             <CircleMarker
-              center={[startEnd.end.lat, startEnd.end.lng]}
+              center={[startEnd.end.lat, startEnd.end.long]}
               radius={6}
               pathOptions={{
                 color: SPEEDING_COLOR,
