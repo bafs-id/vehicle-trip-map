@@ -1,11 +1,49 @@
-import { SPEED_THRESHOLD_KMH } from "./constants";
+import {
+  MAX_PLAUSIBLE_SPEED_KMH,
+  SPEED_THRESHOLD_KMH,
+  SPIKE_DETOUR_RATIO,
+  SPIKE_MIN_OFFSET_M,
+} from "./constants";
 import { hourKey } from "./datetime";
 import { groupBy, mapWithPrev as mapWithPrevious } from "./fp";
 import { haversineMeters } from "./geo";
 import type { Point, RawPoint } from "./types";
 
-export const processPoints = (raw: RawPoint[]): Point[] =>
-  mapWithPrevious(raw, (cur, prev, i) => {
+const dropSpeedSpikes = (raw: RawPoint[]): RawPoint[] =>
+  raw.reduce<RawPoint[]>((kept, cur) => {
+    const last = kept[kept.length - 1];
+    if (!last) return [cur];
+
+    const dtSec = (cur.timestamp.getTime() - last.timestamp.getTime()) / 1000;
+    if (dtSec <= 0) return [...kept, cur];
+
+    const speedKmh = (haversineMeters(last, cur) / dtSec) * 3.6;
+    return speedKmh > MAX_PLAUSIBLE_SPEED_KMH ? kept : [...kept, cur];
+  }, []);
+
+const dropDetourSpikes = (raw: RawPoint[]): RawPoint[] => {
+  if (raw.length < 3) return raw;
+
+  return raw.reduce<RawPoint[]>((kept, cur, i) => {
+    if (i === 0 || i === raw.length - 1) return [...kept, cur];
+
+    const prev = kept[kept.length - 1];
+    const next = raw[i + 1];
+    const detour = haversineMeters(prev, cur) + haversineMeters(cur, next);
+    const direct = haversineMeters(prev, next);
+
+    const isSpike =
+      detour - direct > SPIKE_MIN_OFFSET_M &&
+      detour > direct * SPIKE_DETOUR_RATIO;
+
+    return isSpike ? kept : [...kept, cur];
+  }, []);
+};
+
+export const processPoints = (raw: RawPoint[]): Point[] => {
+  const clean = dropDetourSpikes(dropSpeedSpikes(raw));
+
+  return mapWithPrevious(clean, (cur, prev, i) => {
     const dtSec = prev
       ? (cur.timestamp.getTime() - prev.timestamp.getTime()) / 1000
       : 0;
@@ -21,6 +59,7 @@ export const processPoints = (raw: RawPoint[]): Point[] =>
       isSpeeding: speedKmh > SPEED_THRESHOLD_KMH,
     };
   });
+};
 
 export const speedingSegments = (points: Point[]): Point[][] => {
   const { segments, current } = points.reduce<{
