@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { parseTimestamp } from "./datetime";
-import type { RawPoint } from "./types";
+import type { RawPoint } from "../types";
 
 type Row = { Latitude: string; Longitude: string; CreatedDate: string };
 

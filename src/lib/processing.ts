@@ -4,8 +4,8 @@ import {
   SPIKE_DETOUR_RATIO,
   SPIKE_MIN_OFFSET_M,
 } from "./constants";
-import { hourKey } from "./datetime";
-import { groupBy, mapWithPrev as mapWithPrevious } from "./fp";
+import { hourKey } from "./utils/datetime";
+import { groupBy, mapWithPrev as mapWithPrevious } from "./utils/fp";
 import { haversineMeters } from "./geo";
 import type { Point, RawPoint } from "./types";
 
