@@ -9,15 +9,19 @@ import { groupBy, mapWithPrev as mapWithPrevious } from "./utils/fp";
 import { haversineMeters } from "./geo";
 import type { Point, RawPoint } from "./types";
 
+const msToKmh = (speedMs: number) => speedMs * 3.6;
+
 const dropSpeedSpikes = (raw: RawPoint[]): RawPoint[] =>
   raw.reduce<RawPoint[]>((kept, cur) => {
-    const last = kept[kept.length - 1];
-    if (!last) return [cur];
+    const prev = kept[kept.length - 1];
+    if (!prev) return [cur];
 
-    const dtSec = (cur.timestamp.getTime() - last.timestamp.getTime()) / 1000;
+    const dtSec = (cur.timestamp.getTime() - prev.timestamp.getTime()) / 1000;
     if (dtSec <= 0) return [...kept, cur];
 
-    const speedKmh = (haversineMeters(last, cur) / dtSec) * 3.6;
+    const speedMs = haversineMeters(prev, cur) / dtSec;
+    const speedKmh = msToKmh(speedMs);
+
     return speedKmh > MAX_PLAUSIBLE_SPEED_KMH ? kept : [...kept, cur];
   }, []);
 
@@ -48,7 +52,8 @@ export const processPoints = (raw: RawPoint[]): Point[] => {
       ? (cur.timestamp.getTime() - prev.timestamp.getTime()) / 1000
       : 0;
     const distanceM = prev ? haversineMeters(prev, cur) : 0;
-    const speedKmh = dtSec > 0 ? (distanceM / dtSec) * 3.6 : 0;
+    const speedMs = dtSec > 0 ? distanceM / dtSec : 0;
+    const speedKmh = msToKmh(speedMs);
 
     return {
       ...cur,
